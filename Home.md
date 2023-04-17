@@ -1,4 +1,4 @@
-cannot invoke remote function String.Chars.to_string/1 inside a match
+Ecto.Association.NotLoaded<association :goods_units_skus is not loaded>, goods_units: [...], ...}}
 
 def update_skus(target_item, path, user_id) do
     path
@@ -30,19 +30,11 @@ def update_skus(target_item, path, user_id) do
           {:error, "Invalid target item"}
       end
 
+      sku = get_sku_for_update(id)
+
       multi
-      |> Multi.run("get_sku_#{id}", fn _, _ ->
-        id
-        |> get_sku_for_update()
-        |> then(fn
-          %{} = sku -> {:ok, sku}
-          nil -> {:error, :not_exists}
-        end)
-      end)
-      |> Multi.update("update_sku_#{id}", fn %{"get_sku_#{id}" => sku} ->
-        update_changeset(sku, attrs, user_id)
-      end)
-      |> Multi.merge(fn %{"get_sku_#{id}" => sku} ->
+      |> Multi.update("update_sku_#{id}", update_changeset(sku, attrs, user_id))
+      |> Multi.merge(fn sku ->
         sku.goods_units
         |> Enum.map(fn goods_unit ->
           changeset = GoodsUnitContext.unsafe_put_default_delivery_service(goods_unit)
