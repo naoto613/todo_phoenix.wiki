@@ -31,7 +31,8 @@ def update_skus(target_item, path, user_id) do
       IO.inspect("ここまで来たか？")
       IO.inspect(attrs)
 
-      multi.run("get_sku", fn _, _ ->
+      Multi.new()
+      |> Multi.run("get_sku", fn _, _ ->
         id
         |> get_sku_for_update()
         |> then(fn
@@ -39,15 +40,16 @@ def update_skus(target_item, path, user_id) do
           nil -> {:error, :not_exists}
         end)
       end)
-      |> multi.update("update_sku", fn %{"get_sku" => sku} ->
+      |> Multi.update("update_sku", fn %{"get_sku" => sku} ->
         update_changeset(sku, attrs, user_id)
       end)
-      |> multi.merge(fn %{"get_sku" => sku} ->
+      |> Multi.merge(fn %{"get_sku" => sku} ->
         sku.goods_units
         |> Enum.map(fn goods_unit ->
           changeset = GoodsUnitContext.unsafe_put_default_delivery_service(goods_unit)
 
-          multi.update(
+          Multi.update(
+            Multi.new(),
             {:update_good_unit_delivery_service, goods_unit.id},
             changeset
           )
