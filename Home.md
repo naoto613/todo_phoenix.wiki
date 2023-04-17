@@ -1,3 +1,5 @@
+cannot invoke remote function String.Chars.to_string/1 inside a match
+
 def update_skus(target_item, path, user_id) do
     path
     |> File.stream!()
@@ -29,7 +31,7 @@ def update_skus(target_item, path, user_id) do
       end
 
       multi
-      |> Multi.run("get_sku", fn _, _ ->
+      |> Multi.run("get_sku_#{id}", fn _, _ ->
         id
         |> get_sku_for_update()
         |> then(fn
@@ -37,10 +39,10 @@ def update_skus(target_item, path, user_id) do
           nil -> {:error, :not_exists}
         end)
       end)
-      |> Multi.update("update_sku_#{id}", fn %{"get_sku" => sku} ->
+      |> Multi.update("update_sku_#{id}", fn %{"get_sku_#{id}" => sku} ->
         update_changeset(sku, attrs, user_id)
       end)
-      |> Multi.merge(fn %{"get_sku" => sku} ->
+      |> Multi.merge(fn %{"get_sku_#{id}" => sku} ->
         sku.goods_units
         |> Enum.map(fn goods_unit ->
           changeset = GoodsUnitContext.unsafe_put_default_delivery_service(goods_unit)
