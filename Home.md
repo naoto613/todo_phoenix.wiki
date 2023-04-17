@@ -9,9 +9,9 @@ def update_skus(target_item, path, user_id) do
         from(s in SKU,
           where: s.ancestor_code == ^ancestor_code,
           select: s.id)
-      sku_id = Repo.one(query)
+      id = Repo.one(query)
 
-      attrs = case Enum.find([SKU, TradeBaseInformation, OrderingBaseInformation], fn x -> target in Enum.map(x.__schema__(:fields), &to_string/1) end) do
+      attrs = case Enum.find([SKU, TradeBaseInformation, OrderingBaseInformation], fn x -> target_item in Enum.map(x.__schema__(:fields), &to_string/1) end) do
         SKU ->
           %{target_item => value}
         TradeBaseInformation ->
@@ -27,6 +27,9 @@ def update_skus(target_item, path, user_id) do
         nil ->
           {:error, "Invalid target item"}
       end
+
+      IO.inspect("ここまで来たか？")
+      IO.inspect(attrs)
 
       multi.run("get_sku", fn _, _ ->
         id
@@ -45,7 +48,6 @@ def update_skus(target_item, path, user_id) do
           changeset = GoodsUnitContext.unsafe_put_default_delivery_service(goods_unit)
 
           multi.update(
-            multi,
             {:update_good_unit_delivery_service, goods_unit.id},
             changeset
           )
