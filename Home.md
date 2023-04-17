@@ -1,3 +1,5 @@
+cannot invoke remote function String.Chars.to_string/1 inside a match
+
 def update_skus(target_item, path, user_id) do
   path
   |> File.stream!()
