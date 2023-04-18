@@ -1,3 +1,5 @@
+undefined function rows/1 (expected Avalon.CsvImport.Attributes to define such a function or for it to be imported, but none are available)
+
 以下のupdate_skusを実行した時にsub_append_tasksのapply(csv_rows)でargument errorが発生するんだけどどうしたらいい？
 
   def update_skus(target_item, path, user_id) do
