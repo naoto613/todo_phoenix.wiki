@@ -1,10 +1,15 @@
-Ecto.Association.NotLoaded<association :goods_units_skus is not loaded>, goods_units: [...], ...}}
+cannot use ^ancestor_code outside of match clauses
 
-def update_skus(target_item, path, user_id) do
-    path
-    |> File.stream!()
-    |> Enum.reduce(Multi.new(), fn line, multi ->
+def sku_csv_update_list(rows, target_item) do
+    IO.inspect("rowsです")
+    IO.inspect(rows)
+    Enum.map(rows, fn line ->
       [ancestor_code, value] = String.trim_trailing(line) |> String.split(",")
+
+      IO.inspect("ancestor_codeです")
+      IO.inspect(ancestor_code)
+      IO.inspect("valueです")
+      IO.inspect(value)
 
       # 通しコードをもとにSKUのIDを取得
       query =
@@ -29,27 +34,7 @@ def update_skus(target_item, path, user_id) do
         nil ->
           {:error, "Invalid target item"}
       end
-
-      sku = get_sku_for_update(id)
-
-      multi
-      |> Multi.update("update_sku_#{id}", update_changeset(sku, attrs, user_id))
-      |> Multi.merge(fn sku ->
-        sku.goods_units
-        |> Enum.map(fn goods_unit ->
-          changeset = GoodsUnitContext.unsafe_put_default_delivery_service(goods_unit)
-
-          Multi.update(
-            multi,
-            {"update_good_unit_delivery_service_#{goods_unit.id}", goods_unit.id},
-            changeset
-          )
-        end)
-        |> Enum.reduce(multi, &Multi.append(&2, &1))
-      end)
+      |> Enum.reject(&is_nil(elem(&1, 1)))
+      |> Map.new()
     end)
-    |> Avalon.Repo.transaction()
-  rescue
-    _ in RuntimeError ->
-      {:error, :invalid}
   end
