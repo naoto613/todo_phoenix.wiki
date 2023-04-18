@@ -1,6 +1,29 @@
-cannot use ^ancestor_code outside of match clauses
+以下のupdate_skusを実行した時にsub_append_tasksのapply(csv_rows)でargument errorが発生するんだけどどうしたらいい？
 
-def sku_csv_update_list(rows, target_item) do
+  def update_skus(target_item, path, user_id) do
+    csv = File.stream!(path)
+
+    Multi.new()
+    |> sub_append_tasks(
+      csv,
+      &Attributes.sku_csv_update_list/1,
+      &SKUContext.update_skus(&1, &2, user_id),
+      target_item
+    )
+    |> Avalon.Repo.transaction()
+    |> transaction_result(csv)
+  rescue
+    _ in RuntimeError ->
+      {:error, :invalid}
+  end
+
+  def sub_append_tasks(multi, csv_rows, parser, task_func, target_item) do
+    parser
+    |> apply(csv_rows)
+    |> Enum.reduce(multi, fn arg, m -> task_func.(m, arg) end)
+  end
+
+  def sku_csv_update_list(rows) do
     IO.inspect("rowsです")
     IO.inspect(rows)
     Enum.map(rows, fn line ->
@@ -11,23 +34,23 @@ def sku_csv_update_list(rows, target_item) do
       IO.inspect("valueです")
       IO.inspect(value)
 
-      # 通しコードをもとにSKUのIDを取得
-      query =
-        from(s in SKU,
-          where: s.ancestor_code == ^ancestor_code,
-          select: s.id)
-      id = Repo.one(query)
-
-      attrs = case Enum.find([SKU, TradeBaseInformation, OrderingBaseInformation], fn x -> target_item in Enum.map(x.__schema__(:fields), &to_string/1) end) do
+      case Enum.find([SKU, TradeBaseInformation, OrderingBaseInformation], fn x -> target_item in Enum.map(x.__schema__(:fields), &to_string/1) end) do
         SKU ->
-          %{target_item => value}
+          %{
+            "ancestor_code" => ancestor_code,
+            target_item => value
+          }
         TradeBaseInformation ->
-          %{"trade_base_information" => %{
+          %{
+            "ancestor_code" => ancestor_code,
+            "trade_base_information" => %{
               target_item => value
             }
           }
         OrderingBaseInformation ->
-          %{"ordering_base_information" => %{
+          %{
+            "ancestor_code" => ancestor_code,
+            "ordering_base_information" => %{
             target_item => value
           }
         }
@@ -38,3 +61,5 @@ def sku_csv_update_list(rows, target_item) do
       |> Map.new()
     end)
   end
+
+
