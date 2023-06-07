@@ -1,1 +1,1 @@
-テスト
+ [error] MyXQL.Connection (#PID<0.915.0>) disconnected: ** (DBConnection.ConnectionError) client #PID<0.2963.0> timed out because it queued and checked out the connection for longer than 15000ms
